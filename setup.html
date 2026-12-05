@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Frame Setup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0a12;--panel:#17131f;--line:#2a2335;--ink:#f3eef8;--dim:#a79db6;--pink:#ff5fa2;--cyan:#5fe3ff;--ok:#58e08a;--bad:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:620px;margin:0 auto;padding:28px 18px 60px}
+h1{font:700 34px/1.05 "Pixelify Sans",system-ui,sans-serif;margin:0 0 6px}
+h2{font:700 19px/1.2 "Pixelify Sans",system-ui,sans-serif;margin:0 0 12px}
+p{margin:0 0 10px;color:var(--dim)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:#221c2c;padding:0 18px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.go{background:var(--cyan);color:#04232b;border:0;font-weight:600}
+.pink{background:var(--pink);color:#2a0716;border:0;font-weight:600}
+label{display:block;font-size:14px;color:var(--dim);margin:14px 0 6px}
+.field{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:#0f0c15;padding:0 12px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row .field{flex:1 1 200px}
+.steps{list-style:none;padding:0;margin:0}
+.steps li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;background:#4a405a}
+.dot.wait{background:#e8c85a;animation:p 1s infinite alternate}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}
+@keyframes p{to{opacity:.35}}
+.steps b{font-weight:600}.steps span{color:var(--dim);font-size:14px;display:block}
+pre{background:#08060c;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px;max-height:160px;overflow:auto;color:#9fe;white-space:pre-wrap;margin:0}
+.warn{border-color:#6b3a4a;background:#24121a}
+details summary{cursor:pointer;color:var(--dim);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Frame setup</h1>
+  <p>Plug the frame into this computer with the USB cable. Your Wi-Fi password and key go straight to the frame over the cable.</p>
+
+  <div class="card warn" id="noSerial" hidden>
+    <h2>Use Chrome or Edge on a computer</h2>
+    <p>This browser can't talk to USB devices. Open this page in Chrome or Edge on your laptop.</p>
+  </div>
+
+  <div class="card">
+    <h2>1. Connect</h2>
+    <div class="row"><button class="go" id="connect">Connect to frame</button><span id="connState" style="color:var(--dim)">Not connected</span></div>
+    <p style="margin-top:10px;font-size:14px">In the popup, pick the one named Qualia, ESP32 or USB Serial.</p>
+  </div>
+
+  <div class="card">
+    <h2>2. Your Wi-Fi and Adafruit IO</h2>
+    <label for="ssid">Wi-Fi network</label>
+    <div class="row"><select class="field" id="ssid"><option value="">Connect first, then pick your network</option></select><button id="scan" disabled>Rescan</button></div>
+    <input class="field" id="ssidOther" placeholder="Or type the network name" style="margin-top:8px" autocomplete="off">
+    <label for="pass">Wi-Fi password</label>
+    <div class="row"><input class="field" id="pass" type="password" autocomplete="off"><button id="show" type="button">Show</button></div>
+    <label for="user">Adafruit IO username</label>
+    <input class="field" id="user" autocomplete="off" spellcheck="false">
+    <label for="key">Adafruit IO key (starts with aio_)</label>
+    <input class="field" id="key" type="password" autocomplete="off" spellcheck="false">
+    <label for="ntfy">ntfy topic for hearts (optional)</label>
+    <input class="field" id="ntfy" autocomplete="off" spellcheck="false" placeholder="Leave blank to skip">
+    <div class="row" style="margin-top:16px"><button class="pink" id="save" disabled>Save to frame</button></div>
+  </div>
+
+  <div class="card">
+    <h2>3. Check</h2>
+    <ul class="steps">
+      <li><i class="dot" id="dSaved"></i><div><b>Saved on the frame</b><span id="tSaved">Waiting for you to save</span></div></li>
+      <li><i class="dot" id="dWifi"></i><div><b>Wi-Fi</b><span id="tWifi">Not tried yet</span></div></li>
+      <li><i class="dot" id="dIo"></i><div><b>Adafruit IO</b><span id="tIo">Not tried yet</span></div></li>
+    </ul>
+    <p style="margin-top:12px;font-size:14px">When all three are green, unplug the frame from the laptop and plug it into its wall charger. It remembers everything.</p>
+  </div>
+
+  <div class="card">
+    <details><summary>What the frame is saying</summary><pre id="log"></pre></details>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+let port = null, writer = null;
+const enc = new TextEncoder();
+
+if (!('serial' in navigator)) { $('noSerial').hidden = false; $('connect').disabled = true; }
+
+// reuse the login typed into the remote page, if this browser has it
+try { const c = JSON.parse(localStorage.getItem('pf.cfg') || '{}'); if (c.u) $('user').value = c.u; if (c.k) $('key').value = c.k; } catch (e) {}
+
+function log(t) { const l = $('log'); l.textContent += t + '\n'; l.scrollTop = l.scrollHeight; }
+function mark(which, state, text) { $('d' + which).className = 'dot ' + state; $('t' + which).textContent = text; }
+
+const nets = new Map();
+function onLine(line) {
+  log(line);
+  if (!line.startsWith('PF:')) return;
+  const m = line.slice(3);
+  if (m.startsWith('NET\t')) { const [, rssi, name] = m.split('\t'); if (name && (!nets.has(name) || nets.get(name) < +rssi)) nets.set(name, +rssi); }
+  else if (m === 'SCAN DONE') {
+    const list = [...nets.entries()].sort((a, b) => b[1] - a[1]);
+    $('ssid').innerHTML = '<option value="">Pick your network</option>' + list.map(([n, r]) => {
+      const o = document.createElement('option'); o.value = n; o.textContent = n + (r > -60 ? '  (strong)' : r > -75 ? '' : '  (weak)'); return o.outerHTML; }).join('');
+    $('scan').disabled = false; $('scan').textContent = 'Rescan';
+    if (!list.length) log('No networks found. Type the name below.');
+  }
+  else if (m.startsWith('SAVED_WIFI ')) { const n = m.slice(11); if (n !== '(none)') $('ssidOther').placeholder = 'Saved now: ' + n; }
+  else if (m.startsWith('SAVED_USER ')) { const n = m.slice(11); if (n !== '(none)' && !$('user').value) $('user').value = n; }
+  else if (m === 'SAVED') { mark('Saved', 'ok', 'Saved'); mark('Wifi', 'wait', 'Connecting...'); mark('Io', '', 'Waiting for Wi-Fi'); }
+  else if (m === 'WIFI OK') { mark('Wifi', 'ok', 'Connected'); if (!$('dIo').classList.contains('ok')) mark('Io', 'wait', 'Logging in...'); }
+  else if (m === 'WIFI NOT FOUND') mark('Wifi', 'bad', "The frame can't see that network. It only works with 2.4 GHz. If your router has a 5G name, pick the other one.");
+  else if (m === 'WIFI PASSWORD WRONG') mark('Wifi', 'bad', 'Wrong password. Fix it above and save again.');
+  else if (m === 'WIFI NOT CONNECTING') mark('Wifi', 'bad', "Still can't join after 25 seconds. Check the password, or that it isn't a school network with a login page.");
+  else if (m === 'IO OK') mark('Io', 'ok', 'Connected. Try the remote now!');
+  else if (m === 'IO LOGIN WRONG') mark('Io', 'bad', 'Username or key is wrong. Copy both from io.adafruit.com and save again.');
+  else if (m.startsWith('IO ERROR')) mark('Io', 'bad', "Can't reach Adafruit IO (" + m + '). It will keep retrying.');
+}
+
+async function send(t) { if (writer) await writer.write(enc.encode(t + '\n')); }
+
+async function readLoop() {
+  const dec = new TextDecoderStream();
+  port.readable.pipeTo(dec.writable).catch(() => {});
+  const reader = dec.readable.getReader();
+  let buf = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      let i;
+      while ((i = buf.search(/\r?\n/)) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + (buf[i] === '\r' ? 2 : 1)); if (line.trim()) onLine(line.trim()); }
+    }
+  } catch (e) { log('Lost the connection: ' + e.message); }
+  $('connState').textContent = 'Disconnected'; $('save').disabled = true; $('scan').disabled = true;
+}
+
+$('connect').addEventListener('click', async () => {
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    writer = port.writable.getWriter();
+    $('connState').textContent = 'Connected'; $('connState').style.color = 'var(--ok)';
+    $('save').disabled = false;
+    readLoop();
+    await send('STATUS');
+    scan();
+  } catch (e) { $('connState').textContent = "Couldn't connect: " + e.message; }
+});
+
+async function scan() { nets.clear(); $('scan').disabled = true; $('scan').textContent = 'Scanning...'; await send('SCAN'); }
+$('scan').addEventListener('click', scan);
+$('show').addEventListener('click', () => { const p = $('pass'); p.type = p.type === 'password' ? 'text' : 'password'; $('show').textContent = p.type === 'password' ? 'Show' : 'Hide'; });
+
+$('save').addEventListener('click', async () => {
+  const ssid = $('ssidOther').value.trim() || $('ssid').value;
+  const cfg = { ssid, pass: $('pass').value, user: $('user').value.trim(), key: $('key').value.trim(), ntfy: $('ntfy').value.trim() };
+  if (!ssid) { mark('Saved', 'bad', 'Pick or type your Wi-Fi network first.'); return; }
+  if (!cfg.user || !cfg.key) { mark('Saved', 'bad', 'Fill in your Adafruit IO username and key.'); return; }
+  mark('Saved', 'wait', 'Sending...');
+  await send('SET ' + JSON.stringify(cfg));
+});
+}
+</script>
+</body>
+</html>
